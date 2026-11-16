@@ -154,6 +154,39 @@ class PlaceholderArgsTest {
     }
 
     @Test
+    void aBareWordThatIsNoFlagReadsAsTheIdKey() {
+        assertEquals(PlaceholderArgs.parse("filters", "name=master_ball", null),
+                PlaceholderArgs.parse("filters", "master_ball", null).bareWordsAs("name"));
+        assertEquals(PlaceholderArgs.parse("filters", "species=pikachu|shiny=true", null),
+                PlaceholderArgs.parse("filters", "pikachu|shiny", null).bareWordsAs("species", "shiny"));
+    }
+
+    @Test
+    void aBareWordNamingAFlagStaysTheFlagNextToAnIdKey() {
+        PlaceholderArgs args = PlaceholderArgs.parse("filters", "SHINY|species=shiny", null).bareWordsAs("species", "shiny");
+
+        assertEquals("[shiny=true|species=shiny]", args.toString());
+    }
+
+    @Test
+    void bareIdsComeAheadOfTheValuesWrittenForTheIdKey() {
+        PlaceholderArgs expected = PlaceholderArgs.parse("filters", "species=pikachu,eevee", null);
+
+        assertEquals(expected, PlaceholderArgs.parse("filters", "pikachu|species=eevee", null).bareWordsAs("species"));
+        assertEquals(expected, PlaceholderArgs.parse("filters", "species=eevee|pikachu", null).bareWordsAs("species"));
+    }
+
+    @Test
+    void aBareIdEqualsItsExplicitFormSoItKeysTheSameCacheEntry() {
+        PlaceholderArgs bare = PlaceholderArgs.parse("filters", "master_ball", null).bareWordsAs("name");
+        PlaceholderArgs explicit = PlaceholderArgs.parse("filters", "name=master_ball", null);
+
+        assertEquals(explicit, bare);
+        assertEquals(explicit.hashCode(), bare.hashCode());
+        assertEquals(explicit.toString(), bare.toString());
+    }
+
+    @Test
     void withoutBareWordsAsTrueAPositionalBlockIsUnchanged() {
         assertEquals("arena_red", apply("echo_[arena_red]"));
     }

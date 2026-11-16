@@ -235,18 +235,40 @@ public final class PlaceholderArgs {
      * @throws InvalidArgumentException for a positional value that is none of the flags, naming the flags
      */
     public PlaceholderArgs bareWordsAsTrue(String... flags) {
+        return readBareWords(null, flags);
+    }
+
+    /**
+     * A copy where each positional value naming one of {@code flags} (case-insensitively) reads as {@code flag=true},
+     * and every other one as a value of {@code idKey}, ahead of the values written for it: with idKey "species" and
+     * flag "shiny", {@code [pikachu|shiny|species=eevee]} equals {@code [species=pikachu,eevee|shiny=true]}, cache key
+     * included. A word that names a flag is always the flag; an id spelled like one is written {@code species=shiny}.
+     */
+    public PlaceholderArgs bareWordsAs(String idKey, String... flags) {
+        return readBareWords(idKey.toLowerCase(Locale.ROOT), flags);
+    }
+
+    private PlaceholderArgs readBareWords(@Nullable String idKey, String... flags) {
         if (positional.isEmpty()) {
             return this;
         }
         List<String> accepted = Arrays.stream(flags).map(flag -> flag.toLowerCase(Locale.ROOT)).collect(Collectors.toList());
         Map<String, List<String>> merged = new TreeMap<>();
         named.forEach((key, values) -> merged.put(key, new ArrayList<>(values)));
+        List<String> ids = new ArrayList<>();
         for (String value : positional) {
             String flag = value.trim().toLowerCase(Locale.ROOT);
-            if (!accepted.contains(flag)) {
+            if (accepted.contains(flag)) {
+                merged.computeIfAbsent(flag, ignored -> new ArrayList<>()).add("true");
+            } else if (idKey != null) {
+                ids.add(value);
+            } else {
                 throw new InvalidArgumentException(block, "'" + value + "' is none of the flags " + String.join(", ", flags));
             }
-            merged.computeIfAbsent(flag, ignored -> new ArrayList<>()).add("true");
+        }
+        if (!ids.isEmpty()) {
+            ids.addAll(merged.getOrDefault(idKey, Collections.emptyList()));
+            merged.put(idKey, ids);
         }
         return new PlaceholderArgs(block, Collections.emptyList(), Collections.unmodifiableMap(merged));
     }

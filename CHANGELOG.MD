@@ -16,6 +16,14 @@ Versions are published as `evernifecore-minecraft`, `evernifecore-hytale`, `ever
 
 ## [Unreleased]
 
+### Added
+
+#### Placeholders
+
+- **`PlaceholderArgs.bareWordsAs(idKey, flags...)`**: a bare word naming a flag reads as `flag=true`, any other as a
+  value of `idKey`, ahead of the values written for it (`[master_ball]` equals `[name=master_ball]`, cache key included).
+  An id spelled like a flag is written explicitly (`species=shiny`). `bareWordsAsTrue` still refuses a stray word.
+
 ## [3.0.1-alpha.72] - 2026-11-15
 
 Every rule a plugin owns now lives with that plugin. Notifications, waypoints, regions, provenance, cooldowns, boosters,
