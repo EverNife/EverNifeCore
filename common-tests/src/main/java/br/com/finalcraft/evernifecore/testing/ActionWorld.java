@@ -47,8 +47,12 @@ public final class ActionWorld implements AutoCloseable {
         recordProvenanceInMemory();
     }
 
-    /** Has the next provenance record open on a fresh in-memory storage instead of EverNifeCore's backend. */
-    static void recordProvenanceInMemory() {
+    /**
+     * Has every provenance record opened from now on live in a fresh in-memory storage instead of EverNifeCore's backend, which
+     * no test loads. An {@code ActionWorld} and a {@code QuestWorld} call it themselves; a plugin's own world over a
+     * {@link LogicWorld} calls it before the plugin opens its record, and clears it with {@code ProvenanceTracker.useStorage(null)}.
+     */
+    public static void recordProvenanceInMemory() {
         ProvenanceTracker.useStorage(() -> {
             ScriptedStorage backend = ScriptedStorage.wrapping(Storages.createInMemory());
             backend.init().join();
