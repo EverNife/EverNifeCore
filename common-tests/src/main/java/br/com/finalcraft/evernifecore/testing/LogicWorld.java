@@ -303,7 +303,10 @@ public final class LogicWorld implements AutoCloseable {
         return lines;
     }
 
-    /** Stops the traces, unsubscribes the recorders, takes this world's players offline, closes the storage and forgets the plugin and its types. */
+    /**
+     * Stops the traces, unsubscribes the recorders, takes this world's players offline, closes the storage and forgets the plugin,
+     * its types and its booster sources and domains - the next world may register the same domain ids.
+     */
     @Override
     public void close() {
         if (closed) {
@@ -320,6 +323,7 @@ public final class LogicWorld implements AutoCloseable {
         Cooldowns.closeOwnedBy(owner);
         CustomVariables.closeOwnedBy(owner);
         BoosterManager.closeOwnedBy(owner);
+        Boosters.unregisterAll(owner);
         DynamicValues.closeOwnedBy(owner);
         Contributions.closeOwnedBy(owner);
         AuditLog.closeOwnedBy(owner);

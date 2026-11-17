@@ -29,6 +29,13 @@ Versions are published as `evernifecore-minecraft`, `evernifecore-hytale`, `ever
 - **`ActionWorld.recordProvenanceInMemory()` is public** (test kit): a plugin's own test world over a `LogicWorld` puts the
   provenance record on a fresh in-memory storage with one call, and clears it with `ProvenanceTracker.useStorage(null)`.
 
+### Changed
+
+#### Test kit
+
+- **`LogicWorld.close()` unregisters its plugin's booster sources and domains** (test kit) itself, beside the managers it
+  already closes, so the next world may declare the same domain ids.
+
 ## [3.0.1-alpha.72] - 2026-11-15
 
 Every rule a plugin owns now lives with that plugin. Notifications, waypoints, regions, provenance, cooldowns, boosters,
