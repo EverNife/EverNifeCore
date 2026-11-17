@@ -22,6 +22,7 @@ import br.com.finalcraft.evernifecore.flag.Decision;
 import br.com.finalcraft.evernifecore.flag.FlagRegistry;
 import br.com.finalcraft.evernifecore.flag.core.CoreFlags;
 import br.com.finalcraft.evernifecore.hytale.loader.imp.HyPlatform;
+import br.com.finalcraft.evernifecore.hytale.region.HyHeldInventoryDeathSystem;
 import br.com.finalcraft.evernifecore.hytale.region.HyRegionMoveSystem;
 import br.com.finalcraft.evernifecore.hytale.region.HySelectionItems;
 import br.com.finalcraft.evernifecore.item.ItemSpec;
@@ -196,6 +197,7 @@ public final class HyActionSystems {
         registry.registerSystem(new RespawnSystem());
         registry.registerSystem(new RespawnedSystem());
         registry.registerSystem(new EnvironmentBreakSystem());
+        registry.registerSystem(new HyHeldInventoryDeathSystem());
         declareSupport(platformName());
         return true;
     }

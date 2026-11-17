@@ -18,6 +18,13 @@ Versions are published as `evernifecore-minecraft`, `evernifecore-hytale`, `ever
 
 ### Added
 
+#### Player state
+
+- **A held inventory drops nothing on death, on both platforms**: while any holder holds `HeldPlayerState.INVENTORY`, the
+  core clears the Bukkit death drops (`PlayerDeathEvent`, `LOWEST`) and turns off Hytale's item loss on the
+  `DeathComponent` (the inventory stays on the player). Release gives the inventory back, so a drop was a second copy; a
+  holder no longer clears drops itself. `HeldPlayerState.isHeld(player, slot)` asks without creating state.
+
 #### Placeholders
 
 - **`PlaceholderArgs.bareWordsAs(idKey, flags...)`**: a bare word naming a flag reads as `flag=true`, any other as a

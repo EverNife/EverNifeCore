@@ -33,6 +33,7 @@ import br.com.finalcraft.evernifecore.minecraft.eventbus.McBukkitAudience;
 import br.com.finalcraft.evernifecore.minecraft.eventbus.McForgeAudience;
 import br.com.finalcraft.evernifecore.minecraft.integration.VaultIntegration;
 import br.com.finalcraft.evernifecore.minecraft.listeners.PlayerInteractListener;
+import br.com.finalcraft.evernifecore.minecraft.listeners.HeldInventoryDeathListener;
 import br.com.finalcraft.evernifecore.minecraft.listeners.PlayerLoginListener;
 import br.com.finalcraft.evernifecore.minecraft.listeners.PluginListener;
 import br.com.finalcraft.evernifecore.minecraft.loader.imp.McECPluginExtractor;
@@ -171,6 +172,7 @@ public class EverNifeCoreBukkitPlugin extends ECBukkitPlugin {
         ECListener.register(ecPluginData, PlayerLoginListener.class);
         ECListener.register(ecPluginData, PlayerInteractListener.class);
         ECListener.register(ecPluginData, PluginListener.class);
+        ECListener.register(ecPluginData, HeldInventoryDeathListener.class);
         Screens.registerRenderer(ecPluginData, new ChestScreenRenderer());
         PromptRegistry.get().register(ecPluginData, new BukkitAnvilPromptChannel());
         PromptRegistry.get().register(ecPluginData, new BukkitChatPromptChannel());

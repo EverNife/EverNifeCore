@@ -47,8 +47,8 @@ public final class HeldPlayerState {
     public static final String GAME_MODE = "game-mode";
     /**
      * Everything the player carries, as {@link IPlayerStateAccess#getInventory} encodes it: the holder empties it or
-     * hands a kit, the last to let go gives the player's own back. A death while held drops what the player carries
-     * then; a holder that leaves the own inventory in place clears those drops, or they come back twice.
+     * hands a kit, the last to let go gives the player's own back. A death while held drops nothing, on every platform:
+     * the inventory comes back on release, so a drop would be a second copy of it.
      */
     public static final String INVENTORY = "inventory";
     private static final String EFFECT = "effect:";
@@ -84,6 +84,12 @@ public final class HeldPlayerState {
     /** The state held on {@code player}, created on first use; the same instance until {@link #forget}. */
     public static HeldPlayerState of(UUID player) {
         return PLAYERS.computeIfAbsent(player, HeldPlayerState::new);
+    }
+
+    /** Whether a holder holds {@code slot} on {@code player} now; unlike {@link #of}, asking creates no state. */
+    public static boolean isHeld(UUID player, String slot) {
+        HeldPlayerState state = PLAYERS.get(player);
+        return state != null && !state.getHolders(slot).isEmpty();
     }
 
     /**
