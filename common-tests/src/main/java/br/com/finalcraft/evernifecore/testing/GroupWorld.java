@@ -12,6 +12,7 @@ import br.com.finalcraft.evernifecore.group.GroupKind;
 import br.com.finalcraft.evernifecore.group.GroupLookup;
 import br.com.finalcraft.evernifecore.group.GroupManager;
 import br.com.finalcraft.evernifecore.group.GroupRole;
+import br.com.finalcraft.evernifecore.playerdata.PlayerController;
 import br.com.finalcraft.evernifecore.playerdata.PlayerData;
 import br.com.finalcraft.evernifecore.region.RegionLookup;
 import jakarta.annotation.Nullable;
@@ -21,6 +22,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -106,18 +108,36 @@ public final class GroupWorld implements AutoCloseable {
         return player;
     }
 
-    /** Announces {@code player}'s quit while it is still online, as the platform does, then takes it offline. */
+    /**
+     * Announces {@code player}'s quit while it is still online, as the platform does - its {@link PlayerData} bound to the
+     * player, so a quit subscriber can still write on it - hands the quit to the {@link PlayerController} when one is
+     * booted, then takes the player offline.
+     */
     public void quit(TestFPlayerSender player) {
-        ECEventBus.global().post(new ECPlayerQuitEvent(new PlayerData(player.getUniqueId(), player.getName())));
+        UUID uuid = player.getUniqueId();
+        PlayerData data = PlayerController.getLoaded(uuid);
+        if (data == null) {
+            data = new PlayerData(uuid, player.getName());
+        }
+        data.setPlayer(player);
+        ECEventBus.global().post(new ECPlayerQuitEvent(data));
+        PlayerController.handlePlayerQuit(uuid);
         player.online(false);
         setOnline(player, false);
     }
 
-    /** Puts {@code player} back online and announces its full login. */
+    /**
+     * Puts {@code player} back online and announces its full login with its {@link PlayerData} bound to it, as the
+     * platform does - loaded through the {@link PlayerController} when one is booted.
+     */
     public void login(TestFPlayerSender player) {
         player.online(true);
         setOnline(player, true);
-        ECEventBus.global().post(new ECPlayerFullyLoggedInEvent(new PlayerData(player.getUniqueId(), player.getName()), false));
+        PlayerData data = PlayerController.get() == null
+                ? new PlayerData(player.getUniqueId(), player.getName())
+                : PlayerController.handleLogin(player.getUniqueId(), player.getName()).join();
+        data.setPlayer(player);
+        ECEventBus.global().post(new ECPlayerFullyLoggedInEvent(data, false));
     }
 
     private static void setOnline(FPlayer player, boolean online) {

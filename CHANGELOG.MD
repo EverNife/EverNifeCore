@@ -36,6 +36,14 @@ Versions are published as `evernifecore-minecraft`, `evernifecore-hytale`, `ever
 - **`LogicWorld.close()` unregisters its plugin's booster sources and domains** (test kit) itself, beside the managers it
   already closes, so the next world may declare the same domain ids.
 
+### Fixed
+
+#### Test kit
+
+- **`GroupWorld.quit/login` post a `PlayerData` bound to the player** (test kit), as the platform does: the loaded one
+  through the `PlayerController` when a PlayerData layer is booted (`handleLogin` / `handlePlayerQuit`), a fresh one
+  otherwise. A `HeldPlayerState` slot held at the quit is now given back (or kept by `keepFor`) instead of dropped.
+
 ## [3.0.1-alpha.72] - 2026-11-15
 
 Every rule a plugin owns now lives with that plugin. Notifications, waypoints, regions, provenance, cooldowns, boosters,
