@@ -154,6 +154,23 @@ class SuiteRunnerTest {
     }
 
     @Test
+    void aConsumerNamesItsOwnPrefixesAndTheDefaultStaysTheCores() {
+        SuiteRunner own = new SuiteRunner(new MarkerLine(log::add), human::add, dataFolder.toFile(), () -> T, () -> "r-1", Runnable::run,
+                "ptc-", "[PixelTournamentConformance] ");
+        own.run("demo", "c-1", Arrays.asList(ConformanceCase.of("a", () -> Verdict.pass("x"))), "test-version").join();
+        run(ConformanceCase.of("a", () -> Verdict.pass("x")));
+
+        assertEquals(6, log.size(), String.join("\n", log));
+        assertTrue(log.subList(0, 3).stream().allMatch(line -> line.contains("\"suite\":\"ptc-demo\"")), String.join("\n", log));
+        assertTrue(log.subList(3, 6).stream().allMatch(line -> line.contains("\"suite\":\"ecore-demo\"")), String.join("\n", log));
+        assertEquals(Arrays.asList(
+                "[PixelTournamentConformance] demo/a PASS x",
+                "[PixelTournamentConformance] demo summary 1/1 (0 skipped) on test-version",
+                "[ECoreConformance] demo/a PASS x",
+                "[ECoreConformance] demo summary 1/1 (0 skipped) on test-version"), human);
+    }
+
+    @Test
     void sinceTurnsAQuietSuccessIntoAFailureWhereTheFeatureIsMissing() {
         Verdict quiet = Verdict.since(false, "1.14", () -> Verdict.pass("k=v"));
         Verdict refused = Verdict.since(false, "1.14", () -> {

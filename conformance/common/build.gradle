@@ -1,5 +1,7 @@
 // The platform-agnostic half of ECoreConformance: the suite contract, the runner and the ENCTEST/NDJSON
-// emitters. A platform plugin embeds it; it is never published. Java 8 bytecode (root dual-target block).
+// emitters. A platform plugin embeds it. Published to Maven Local only, as evernifecore-conformance-common,
+// so another plugin's own check-up plugin can embed the same runner and emit the same evidence format.
+// Java 8 bytecode (root dual-target block).
 
 // :common and :minecraft carry these same project names; a group of their own keeps Gradle from treating
 // the two pairs as one module during conflict resolution.
@@ -16,4 +18,14 @@ dependencies {
 
 test {
     useJUnitPlatform()
+}
+
+publishing {
+    publications {
+        petrus(MavenPublication) {
+            groupId = 'br.com.finalcraft' // the project group above is conformance-scoped; consumers read the core's
+            artifactId = 'evernifecore-conformance-common'
+            from(components.java)
+        }
+    }
 }

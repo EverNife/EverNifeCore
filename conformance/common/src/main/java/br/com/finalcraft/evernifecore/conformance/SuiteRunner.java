@@ -21,6 +21,7 @@ import java.util.function.Supplier;
  */
 public final class SuiteRunner {
 
+    /** The core's own prefixes, the default of every constructor that names none. */
     public static final String SUITE_PREFIX = "ecore-";
     public static final String HUMAN_PREFIX = "[ECoreConformance] ";
 
@@ -30,20 +31,38 @@ public final class SuiteRunner {
     private final LongSupplier clock;
     private final Supplier<String> runIds;
     private final Executor resume;
+    private final String suitePrefix;
+    private final String humanPrefix;
 
     /** @param resume where a run continues after a case answered later - the main thread on a server */
     public SuiteRunner(MarkerLine markers, Consumer<String> human, File dataFolder, LongSupplier clock, Supplier<String> runIds,
                        Executor resume) {
+        this(markers, human, dataFolder, clock, runIds, resume, SUITE_PREFIX, HUMAN_PREFIX);
+    }
+
+    /**
+     * @param suitePrefix  prepended to the suite id in every marker and report line ({@code "ptc-"} -> {@code ptc-<suite>})
+     * @param humanPrefix  starts every human line; a plugin other than the core names itself here
+     */
+    public SuiteRunner(MarkerLine markers, Consumer<String> human, File dataFolder, LongSupplier clock, Supplier<String> runIds,
+                       Executor resume, String suitePrefix, String humanPrefix) {
         this.markers = markers;
         this.human = human;
         this.dataFolder = dataFolder;
         this.clock = clock;
         this.runIds = runIds;
         this.resume = resume;
+        this.suitePrefix = suitePrefix;
+        this.humanPrefix = humanPrefix;
     }
 
     public static SuiteRunner live(MarkerLine markers, Consumer<String> human, File dataFolder, Executor resume) {
-        return new SuiteRunner(markers, human, dataFolder, System::currentTimeMillis, RunIds::next, resume);
+        return live(markers, human, dataFolder, resume, SUITE_PREFIX, HUMAN_PREFIX);
+    }
+
+    public static SuiteRunner live(MarkerLine markers, Consumer<String> human, File dataFolder, Executor resume,
+                                   String suitePrefix, String humanPrefix) {
+        return new SuiteRunner(markers, human, dataFolder, System::currentTimeMillis, RunIds::next, resume, suitePrefix, humanPrefix);
     }
 
     /** Completes with the summary once the last case answered; already complete when every case answers at once. */
@@ -67,7 +86,7 @@ public final class SuiteRunner {
 
         Run(String suiteId, String cid, List<ConformanceCase> cases, String versionLabel) {
             this.suiteId = suiteId;
-            this.suite = SUITE_PREFIX + suiteId;
+            this.suite = suitePrefix + suiteId;
             this.cid = cid;
             this.cases = cases;
             this.versionLabel = versionLabel;
@@ -114,7 +133,7 @@ public final class SuiteRunner {
                 verdict = Verdict.fail(Verdict.describe(thrown));
             }
             long end = clock.getAsLong();
-            human.accept(HUMAN_PREFIX + suiteId + "/" + testCase.getId() + " " + verdict.getKind() + " " + verdict.getDetail());
+            human.accept(humanPrefix + suiteId + "/" + testCase.getId() + " " + verdict.getKind() + " " + verdict.getDetail());
 
             if (verdict.getKind() == Verdict.Kind.SKIPPED) {
                 skipped++;
@@ -133,7 +152,7 @@ public final class SuiteRunner {
                     .str("runId", runId).str("suite", suite).num("passed", passed).num("failed", failed).num("skipped", skipped)
                     .num("durationMs", suiteEnd - suiteStart).str("report", report.getRelativePath()));
             report.close();
-            human.accept(HUMAN_PREFIX + suiteId + " summary " + passed + "/" + cases.size() + " (" + skipped + " skipped) on " + versionLabel);
+            human.accept(humanPrefix + suiteId + " summary " + passed + "/" + cases.size() + " (" + skipped + " skipped) on " + versionLabel);
             done.complete(new Summary(runId, cases.size(), passed, failed, skipped));
         }
 
