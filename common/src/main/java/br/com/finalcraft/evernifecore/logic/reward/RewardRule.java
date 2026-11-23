@@ -5,6 +5,7 @@ import br.com.finalcraft.evernifecore.logic.Effect;
 import br.com.finalcraft.evernifecore.logic.EffectList;
 import br.com.finalcraft.evernifecore.logic.Effects;
 import br.com.finalcraft.evernifecore.logic.reward.core.CoreRewardPieces;
+import br.com.finalcraft.evernifecore.time.ECScheduler;
 import br.com.finalcraft.evernifecore.time.Window;
 import br.com.finalcraft.evernifecore.types.TypeRegistry;
 import br.com.finalcraft.evernifecore.types.TypeRegistryException;
@@ -220,12 +221,41 @@ public final class RewardRule {
             }
             builder.membership(piece(caller, "leaver/joiner", membership, RewardMembership.class));
         }
-        builder.effects(Effects.parseList(caller, node.get("effects"), Window.getServerZone()));
+        EffectList effects = Effects.parseList(caller, node.get("effects"), Window.getServerZone());
+        builder.effects(effects);
         RewardRule rule = builder.build();
         if (!once) {
             warnOfTargets(caller, rule, node.get("effects"), index);
         }
+        warnOfUnregisteredTypes(caller, rule, effects, index);
         return rule;
+    }
+
+    /**
+     * An effect whose type nobody registered stays pending, so a plugin that registers it later still resolves it; one
+     * still pending once every plugin has enabled (on a reload, at the next opportunity) is most likely a typo, and
+     * would only fail when paid. Warn then, once per effect read.
+     */
+    private static void warnOfUnregisteredTypes(ECPluginData caller, RewardRule rule, EffectList effects, int index) {
+        // reason-detre: only the rule's own effects are checked, not a pending effect nested inside a resolved one; walk the PendingDefinition children if a nested typo turns up
+        for (Effect effect : effects.getEffects()) {
+            if (Effects.getPendingType(effect) == null) {
+                continue;
+            }
+            Runnable warn = () -> {
+                String type = Effects.getPendingType(effect);
+                if (type != null) {
+                    caller.getLog().warning(labelOf(index, rule.name) + " has an effect of type '" + type + "' (" + effect + "),"
+                            + " and no plugin registered that type, so paying it fails every time. Fix the type name, or load"
+                            + " the plugin that registers '" + type + "'.");
+                }
+            };
+            if (ECScheduler.getMainThread() == null) {
+                warn.run(); //no platform: nothing else will load, so there is nobody left to register the type
+            } else {
+                ECScheduler.onMainThreadLater(warn);
+            }
+        }
     }
 
     /** Why a {@code once: true} rule refuses {@code key}, and the way out. */

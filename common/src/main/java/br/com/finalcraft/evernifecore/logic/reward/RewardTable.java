@@ -33,7 +33,8 @@ public final class RewardTable {
     /**
      * Reads a list of steps, each as {@link RewardRule#parse(ECPluginData, RewardOccasion, JsonNode)} reads one; a single
      * step may be written without the list, and nothing (null) is {@link #EMPTY}. An effect with a {@code target} other
-     * than {@code self} in a step that is not {@code once} logs a warning naming the step by its index and {@code name}.
+     * than {@code self} in a step that is not {@code once} logs a warning naming the step by its index and {@code name}, and so
+     * does an effect whose type is still unregistered once every plugin has enabled (it stays pending until then).
      *
      * @throws TypeRegistryException as the step's reading does, prefixed with the step's index and name
      */
