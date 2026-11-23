@@ -31,6 +31,13 @@ Versions are published as `evernifecore-minecraft`, `evernifecore-hytale`, `ever
   value of `idKey`, ahead of the values written for it (`[master_ball]` equals `[name=master_ball]`, cache key included).
   An id spelled like a flag is written explicitly (`species=shiny`). `bareWordsAsTrue` still refuses a stray word.
 
+#### Rewards
+
+- **A reward effect whose type nobody registered is warned about**: the effect still reads pending (a plugin that
+  registers the type later resolves it, silently), and if it is still pending once every plugin has enabled - on a
+  reload, at the next tick - the plugin that read the table logs one warning naming the type, the step and the way out
+  (fix the name, or load the plugin that registers it), instead of the step only failing when paid.
+
 #### Test kit
 
 - **`ActionWorld.recordProvenanceInMemory()` is public** (test kit): a plugin's own test world over a `LogicWorld` puts the
@@ -49,6 +56,12 @@ Versions are published as `evernifecore-minecraft`, `evernifecore-hytale`, `ever
   already closes, so the next world may declare the same domain ids.
 
 ### Fixed
+
+#### Config
+
+- **The broken-YAML warning says what the disk holds**: EveryConfig copies the file to `<name>.bak` (it never moved it)
+  and keeps a `.bak` at least as new, and the file stays as it was until a save writes the defaults over it. The
+  warning now says which: a copy is in the `.bak`, the `.bak` already there is not a copy, or no copy could be written.
 
 #### Test kit
 
