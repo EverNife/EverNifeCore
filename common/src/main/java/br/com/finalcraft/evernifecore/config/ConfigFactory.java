@@ -33,6 +33,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -155,7 +156,7 @@ public final class ConfigFactory {
         final File dataFolder = plugin.getMetaInfo().getDataFolder();
         dataFolder.mkdirs(); // a real plugin ensures its data folder exists before writing
         final File file = new File(dataFolder, fileName);
-        final Config config = reportUnreadable(plugin, Config.open(file.toPath(), codecForFile(fileName)), file.getName());
+        final Config config = reportUnreadable(plugin, Config.open(file.toPath(), codecForFile(fileName)), file.toPath());
         config.setHeader(standardHeader(plugin));
         return config;
     }
@@ -165,7 +166,7 @@ public final class ConfigFactory {
         final File dataFolder = plugin.getMetaInfo().getDataFolder();
         dataFolder.mkdirs();
         final File file = new File(dataFolder, fileName);
-        final Config config = reportUnreadable(plugin, Config.open(file.toPath(), codec), file.getName());
+        final Config config = reportUnreadable(plugin, Config.open(file.toPath(), codec), file.toPath());
         config.setHeader(standardHeader(plugin));
         return config;
     }
@@ -260,7 +261,7 @@ public final class ConfigFactory {
     public static Config open(final ECPluginData plugin, final File file) {
         final Config config = open(file);
         if (plugin != null) {
-            reportUnreadable(plugin, config, file.getName());
+            reportUnreadable(plugin, config, file.toPath());
             config.setHeader(standardHeader(plugin));
         }
         return config;
@@ -270,22 +271,48 @@ public final class ConfigFactory {
     public static Config open(final ECPluginData plugin, final Path path) {
         final Config config = open(path);
         if (plugin != null) {
-            reportUnreadable(plugin, config, fileNameOf(path));
+            reportUnreadable(plugin, config, path);
             config.setHeader(standardHeader(plugin));
         }
         return config;
     }
 
     /**
-     * A file EveryConfig could not parse was moved aside to {@code <name>.bak} and opened empty, so the plugin runs on
-     * its defaults: say so on the plugin's log, once per open, or the admin never learns why the settings vanished.
+     * A file EveryConfig could not parse was opened empty, so the plugin runs on its defaults: say so on the plugin's
+     * log, once per open, or the admin never learns why the settings vanished. The file itself is left in place - the
+     * next save writes the defaults over it - and EveryConfig copies it to {@code <name>.bak} unless a {@code .bak} at
+     * least as new is already there; the warning says which of the two the disk holds.
      */
-    private static Config reportUnreadable(final ECPluginData plugin, final Config config, final String fileName) {
-        if (config.lastLoadStatus() == LoadStatus.PARSE_FAILED_BACKED_UP) {
-            plugin.getLog().warning("{} could not be read (broken YAML), so it was moved to {}.bak and {} is running on its defaults."
-                    + " Fix the .bak, put it back under the original name and reload.", fileName, fileName, plugin.getMetaInfo().getName());
+    private static Config reportUnreadable(final ECPluginData plugin, final Config config, final Path path) {
+        if (config.lastLoadStatus() != LoadStatus.PARSE_FAILED_BACKED_UP) {
+            return config;
+        }
+        final String fileName = fileNameOf(path);
+        final String bak = fileName + ".bak";
+        final String unreadable = fileName + " could not be read (broken YAML), so " + plugin.getMetaInfo().getName()
+                + " is running on its defaults. " + fileName + " is left as it was until it is saved, and a save writes the"
+                + " defaults over it.";
+        final Path bakPath = path.resolveSibling(bak);
+        if (sameBytes(path, bakPath)) {
+            plugin.getLog().warning(unreadable + " A copy of the broken file is in " + bak + ": fix the YAML there, copy it"
+                    + " over " + fileName + " and reload.");
+        } else if (Files.exists(bakPath)) {
+            plugin.getLog().warning(unreadable + " " + bak + " was already there, at least as new as " + fileName + ", so it"
+                    + " was kept and is NOT a copy of this broken file. Fix the YAML in " + fileName + " (or copy " + bak
+                    + " over it, if that is the version you want) and reload.");
+        } else {
+            plugin.getLog().warning(unreadable + " No copy could be written to " + bak + ". Fix the YAML in " + fileName
+                    + " and reload.");
         }
         return config;
+    }
+
+    private static boolean sameBytes(final Path a, final Path b) {
+        try {
+            return Files.exists(b) && Arrays.equals(Files.readAllBytes(a), Files.readAllBytes(b));
+        } catch (IOException unreadable) {
+            return false; //the warning then reports what it can still see: whether a .bak exists
+        }
     }
 
     /**
