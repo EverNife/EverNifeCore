@@ -1,6 +1,7 @@
 // The platform-agnostic half of ECoreConformance: the suite contract, the runner and the ENCTEST/NDJSON
-// emitters. A platform plugin embeds it. Published to Maven Local only, as evernifecore-conformance-common,
-// so another plugin's own check-up plugin can embed the same runner and emit the same evidence format.
+// emitters. A platform plugin embeds it. Published as evernifecore-conformance-common - to Maven Local and to
+// maven.petrus.dev/public - so another plugin's own check-up plugin can embed the same runner and emit the same
+// evidence format.
 // Java 8 bytecode (root dual-target block).
 
 // :common and :minecraft carry these same project names; a group of their own keeps Gradle from treating
@@ -21,6 +22,19 @@ test {
 }
 
 publishing {
+    repositories {
+        maven {
+            name = "PetrusRepo"
+            url = "https://maven.petrus.dev/public"
+            credentials {
+                username = System.env.PETRUSMAVEN_ACTOR
+                password = System.env.PETRUSMAVEN_TOKEN
+            }
+            authentication {
+                basic(BasicAuthentication)
+            }
+        }
+    }
     publications {
         petrus(MavenPublication) {
             groupId = 'br.com.finalcraft' // the project group above is conformance-scoped; consumers read the core's

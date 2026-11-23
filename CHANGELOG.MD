@@ -38,6 +38,11 @@ Versions are published as `evernifecore-minecraft`, `evernifecore-hytale`, `ever
 
 ### Changed
 
+#### Conformance kit
+
+- **`evernifecore-conformance-common` is published to `maven.petrus.dev/public` too**, beside Maven Local, as
+  `evernifecore-api-contracts` is: a plugin built off this machine can embed the runner of its own check-up.
+
 #### Test kit
 
 - **`LogicWorld.close()` unregisters its plugin's booster sources and domains** (test kit) itself, beside the managers it
