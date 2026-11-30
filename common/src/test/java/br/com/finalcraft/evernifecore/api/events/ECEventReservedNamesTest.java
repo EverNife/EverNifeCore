@@ -3,6 +3,7 @@ package br.com.finalcraft.evernifecore.api.events;
 import br.com.finalcraft.evernifecore.api.events.base.ECCancellable;
 import br.com.finalcraft.evernifecore.api.events.base.ECEvent;
 import br.com.finalcraft.evernifecore.api.events.base.IECEvent;
+import br.com.finalcraft.evernifecore.api.events.player.ECPlayerChangedWorldEvent;
 import br.com.finalcraft.evernifecore.api.events.player.ECPlayerFullyLoggedInEvent;
 import br.com.finalcraft.evernifecore.api.events.player.ECPlayerQuitEvent;
 import br.com.finalcraft.evernifecore.api.events.reload.ECPluginReloadEvent;
@@ -27,6 +28,7 @@ class ECEventReservedNamesTest {
         List<String> failures = ECEventConformance.checkAll(
                 ECPlayerFullyLoggedInEvent.class,
                 ECPlayerQuitEvent.class,
+                ECPlayerChangedWorldEvent.class,
                 ECPluginReloadEvent.class,
                 ECPluginReloadEvent.Pre.class,
                 ECPluginReloadEvent.Post.class);

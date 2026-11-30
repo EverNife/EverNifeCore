@@ -1,6 +1,7 @@
 package br.com.finalcraft.evernifecore.minecraft.listeners;
 
 import br.com.finalcraft.evernifecore.api.common.player.FPlayer;
+import br.com.finalcraft.evernifecore.api.events.player.ECPlayerChangedWorldEvent;
 import br.com.finalcraft.evernifecore.api.events.player.ECPlayerFullyLoggedInEvent;
 import br.com.finalcraft.evernifecore.api.events.player.ECPlayerQuitEvent;
 import br.com.finalcraft.evernifecore.minecraft.testkit.BukkitEventWorld;
@@ -10,7 +11,9 @@ import br.com.finalcraft.evernifecore.playerdata.PlayerData;
 import br.com.finalcraft.evernifecore.testing.PlayerDataWorld;
 import br.com.finalcraft.evernifecore.testing.Storages;
 import br.com.finalcraft.evernifecore.testing.TempDirNobodyCleans;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.junit.jupiter.api.AfterEach;
@@ -173,6 +176,41 @@ class PlayerLoginListenerTest {
     }
 
     // -----------------------------------------------------------------------------------------------------------------
+    //  ECPlayerChangedWorldEvent
+    // -----------------------------------------------------------------------------------------------------------------
+
+    @Test
+    void aWorldChangeNamesBothWorlds() {
+        PlayerData playerData = loggedInPlayer("Traveler");
+        Player player = Doubles.of(Player.class)
+                .on("getUniqueId", args -> playerData.getUniqueId())
+                .on("getWorld", args -> world("world_nether"))
+                .build();
+
+        List<ECPlayerChangedWorldEvent> heard = new ArrayList<>();
+        world.subscribe(ECPlayerChangedWorldEvent.class, heard::add);
+
+        new PlayerLoginListener().onPlayerChangedWorld(new PlayerChangedWorldEvent(player, world("world")));
+
+        assertEquals(1, heard.size());
+        assertEquals(playerData, heard.get(0).getPlayerData());
+        assertEquals("world", heard.get(0).getFromWorld());
+        assertEquals("world_nether", heard.get(0).getToWorld());
+    }
+
+    @Test
+    void aWorldChangeWithoutDataAnnouncesNothing() {
+        Player player = onlinePlayer(UUID.randomUUID());
+
+        List<ECPlayerChangedWorldEvent> heard = new ArrayList<>();
+        world.subscribe(ECPlayerChangedWorldEvent.class, heard::add);
+
+        new PlayerLoginListener().onPlayerChangedWorld(new PlayerChangedWorldEvent(player, world("world")));
+
+        assertTrue(heard.isEmpty(), "there is no PlayerData to hand a handler");
+    }
+
+    // -----------------------------------------------------------------------------------------------------------------
     //  Fixtures
     // -----------------------------------------------------------------------------------------------------------------
 
@@ -185,6 +223,10 @@ class PlayerLoginListenerTest {
                 .on("isOnline", args -> Boolean.TRUE)
                 .build());
         return playerData;
+    }
+
+    private static World world(String name) {
+        return Doubles.of(World.class).on("getName", args -> name).build();
     }
 
     private static Player onlinePlayer(UUID uuid) {

@@ -1,6 +1,7 @@
 package br.com.finalcraft.evernifecore.minecraft.listeners;
 
 import br.com.finalcraft.evernifecore.EverNifeCore;
+import br.com.finalcraft.evernifecore.api.events.player.ECPlayerChangedWorldEvent;
 import br.com.finalcraft.evernifecore.api.events.player.ECPlayerFullyLoggedInEvent;
 import br.com.finalcraft.evernifecore.api.events.player.ECPlayerQuitEvent;
 import br.com.finalcraft.evernifecore.eventbus.ECEventBus;
@@ -16,6 +17,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerLoginEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -77,6 +79,15 @@ public class PlayerLoginListener implements ECListener {
         IHudAccess hud = EverNifeCore.getPlatform().getHud();
         if (hud instanceof McHudAccess) {
             ((McHudAccess) hud).forget(event.getPlayer());
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPlayerChangedWorld(PlayerChangedWorldEvent event) {
+        PlayerData playerData = PlayerController.getLoaded(event.getPlayer().getUniqueId());
+        if (playerData != null && playerData.getPlayer() != null){
+            ECEventBus.global().post(new ECPlayerChangedWorldEvent(playerData,
+                    event.getFrom().getName(), event.getPlayer().getWorld().getName()));
         }
     }
 

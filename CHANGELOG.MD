@@ -20,6 +20,10 @@ Versions are published as `evernifecore-minecraft`, `evernifecore-hytale`, `ever
 
 #### Player state
 
+- **`ECPlayerChangedWorldEvent`, on both platforms**: fired once a logged-in player is in another world, with
+  `getFromWorld()` / `getToWorld()` (world names). Bukkit posts it from `PlayerChangedWorldEvent`; Hytale, which has no
+  such event, from the `PlayerReadyEvent` of a world other than the player's last one (the session's first world is the
+  login and fires nothing).
 - **A held inventory drops nothing on death, on both platforms**: while any holder holds `HeldPlayerState.INVENTORY`, the
   core clears the Bukkit death drops (`PlayerDeathEvent`, `LOWEST`) and turns off Hytale's item loss on the
   `DeathComponent` (the inventory stays on the player). Release gives the inventory back, so a drop was a second copy; a

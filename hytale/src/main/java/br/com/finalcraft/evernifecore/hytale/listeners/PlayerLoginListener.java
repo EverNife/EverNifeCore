@@ -2,6 +2,7 @@ package br.com.finalcraft.evernifecore.hytale.listeners;
 
 import br.com.finalcraft.evernifecore.EverNifeCore;
 import br.com.finalcraft.evernifecore.api.common.player.FPlayer;
+import br.com.finalcraft.evernifecore.api.events.player.ECPlayerChangedWorldEvent;
 import br.com.finalcraft.evernifecore.api.events.player.ECPlayerFullyLoggedInEvent;
 import br.com.finalcraft.evernifecore.api.events.player.ECPlayerQuitEvent;
 import br.com.finalcraft.evernifecore.eventbus.ECEventBus;
@@ -14,10 +15,18 @@ import br.com.finalcraft.evernifecore.listeners.base.ECListener;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.event.events.player.PlayerConnectEvent;
 import com.hypixel.hytale.server.core.event.events.player.PlayerDisconnectEvent;
+import com.hypixel.hytale.server.core.event.events.player.PlayerReadyEvent;
 import com.hypixel.hytale.server.core.event.events.player.PlayerSetupConnectEvent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
 public class PlayerLoginListener implements ECListener {
+
+    /** The world each online player was last ready in; Hytale has no world-change event of its own. */
+    private static final Map<UUID, String> LAST_WORLD = new ConcurrentHashMap<>();
 
     @Override
     public void onRegister() {
@@ -72,8 +81,14 @@ public class PlayerLoginListener implements ECListener {
             }
         });
 
+        //A player is ready once per world they enter, the first one included
+        EverNifeCoreHytalePlugin.instance.getEventRegistry().registerGlobal(PlayerReadyEvent.class, (event) ->
+                worldReady(event.getPlayer().getPlayerRef().getUuid(),
+                        event.getPlayerRef().getStore().getExternalData().getWorld().getName()));
+
         EverNifeCoreHytalePlugin.instance.getEventRegistry().registerGlobal(PlayerDisconnectEvent.class, (event) -> {
             var playerRef = event.getPlayerRef();
+            LAST_WORLD.remove(playerRef.getUuid());
 
             HyPlayerStateAccess.runBeforeRemoval(playerRef, () -> {
                 PlayerData playerData = PlayerController.getLoaded(FCHytaleUtil.adapt(playerRef));
@@ -88,6 +103,18 @@ public class PlayerLoginListener implements ECListener {
                 }
             });
         });
+    }
+
+    /** Fires {@link ECPlayerChangedWorldEvent} when {@code worldName} differs from the player's last world. */
+    static void worldReady(UUID uuid, String worldName) {
+        String previous = LAST_WORLD.put(uuid, worldName);
+        if (previous == null || previous.equals(worldName)){
+            return; //the session's first world is the login; a ready in the same world is a respawn
+        }
+        PlayerData playerData = PlayerController.getLoaded(uuid);
+        if (playerData != null && playerData.getPlayer() != null){
+            ECEventBus.global().post(new ECPlayerChangedWorldEvent(playerData, previous, worldName));
+        }
     }
 
 }
